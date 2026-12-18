@@ -47,7 +47,7 @@ class JekoOverlayService : Service() {
     private var intervalSeconds = 30
     private var walkDirection = 1
     private var completedPeeks = 0
-    private val channelId = "jeko_overlay"
+    private val channelId = "screen_surprise"
 
     override fun onCreate() {
         super.onCreate()
@@ -73,13 +73,13 @@ class JekoOverlayService : Service() {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(channelId, "JEKO animation", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(channelId, "ეკრანის სიურპრიზი", NotificationManager.IMPORTANCE_LOW)
             )
         }
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentTitle("JEKO აქტიურია")
-            .setContentText("პერსონაჟი პერიოდულად გამოჩნდება ეკრანზე")
+            .setContentTitle("სიურპრიზი ჩართულია")
+            .setContentText("პატარა სტუმარი პერიოდულად გამოჩნდება ეკრანზე")
             .setOngoing(true)
             .build()
         startForeground(7, notification)
