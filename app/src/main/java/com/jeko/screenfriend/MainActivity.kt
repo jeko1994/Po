@@ -76,6 +76,19 @@ class MainActivity : Activity() {
         setContentView(root)
 
         start.setOnClickListener {
+            val artworkReady = try {
+                assets.open("jeko_original.webp").use { true }
+            } catch (_: Exception) {
+                false
+            }
+            if (!artworkReady) {
+                Toast.makeText(
+                    this,
+                    "ჯერ დაამატე app/src/main/assets/jeko_original.webp პერსონაჟის ორიგინალი ფოტო.",
+                    Toast.LENGTH_LONG
+                ).show()
+                return@setOnClickListener
+            }
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(
                     Intent(
