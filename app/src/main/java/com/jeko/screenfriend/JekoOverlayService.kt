@@ -10,10 +10,15 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -151,6 +156,7 @@ class JekoOverlayService : Service() {
         toX: Int,
         durationMs: Long,
         interpolator: android.animation.TimeInterpolator,
+        withFootprints: Boolean = false,
         onEnd: () -> Unit
     ) {
         val params = view.layoutParams as WindowManager.LayoutParams
@@ -161,6 +167,7 @@ class JekoOverlayService : Service() {
             return
         }
 
+        var lastFootprintAt = 0L
         ValueAnimator.ofInt(fromX, toX).apply {
             duration = durationMs
             this.interpolator = interpolator
@@ -170,6 +177,14 @@ class JekoOverlayService : Service() {
                     windowManager?.updateViewLayout(view, params)
                 } catch (_: Exception) {
                     cancel()
+                    return@addUpdateListener
+                }
+                if (withFootprints) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastFootprintAt >= 340L) {
+                        lastFootprintAt = now
+                        addTinyFootprint(params.x, params.y, params.width, params.height)
+                    }
                 }
             }
             addListener(object : AnimatorListenerAdapter() {
@@ -178,6 +193,44 @@ class JekoOverlayService : Service() {
                 }
             })
             start()
+        }
+    }
+
+    private fun addTinyFootprint(characterX: Int, characterY: Int, characterWidth: Int, characterHeight: Int) {
+        val density = resources.displayMetrics.density
+        val markWidth = (10f * density).toInt().coerceAtLeast(6)
+        val markHeight = (9f * density).toInt().coerceAtLeast(5)
+        val trailingSide = if (walkDirection > 0) 0.38f else 0.62f
+        val markX = characterX + (characterWidth * trailingSide).toInt()
+        val markY = characterY + characterHeight - (2f * density).toInt()
+        val mark = FootprintStamp(this).apply { alpha = 0.42f }
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+        val footprintParams = WindowManager.LayoutParams(
+            markWidth,
+            markHeight,
+            type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = markX
+            y = markY
+        }
+        try {
+            windowManager?.addView(mark, footprintParams)
+            mark.animate().alpha(0f).setStartDelay(360L).setDuration(700L)
+                .withEndAction {
+                    try { windowManager?.removeView(mark) } catch (_: Exception) { }
+                }.start()
+        } catch (_: Exception) {
+            // A print is decorative only; skip it if the system rejects its overlay.
         }
     }
 
@@ -198,7 +251,7 @@ class JekoOverlayService : Service() {
             start()
         }
 
-        animateWindowX(image, startX, pauseX, 8500L, LinearInterpolator()) {
+        animateWindowX(image, startX, pauseX, 8500L, LinearInterpolator(), withFootprints = true) {
             bob.cancel()
             image.translationY = 0f
             // A short friendly pause/sway at the far edge before exiting.
@@ -279,4 +332,26 @@ class JekoOverlayService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+}
+
+
+/** Small, discreet paw-like prints left beneath the character while it walks. */
+private class FootprintStamp(context: android.content.Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(145, 150, 18, 24)
+        style = Paint.Style.FILL
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val unit = width.coerceAtMost(height).toFloat()
+        val cx = width / 2f
+        val cy = height * 0.72f
+        canvas.drawOval(RectF(cx - unit * 0.20f, cy - unit * 0.05f, cx + unit * 0.20f, cy + unit * 0.24f), paint)
+        val toeRadius = unit * 0.075f
+        canvas.drawCircle(cx - unit * 0.21f, cy - unit * 0.20f, toeRadius, paint)
+        canvas.drawCircle(cx - unit * 0.07f, cy - unit * 0.29f, toeRadius, paint)
+        canvas.drawCircle(cx + unit * 0.07f, cy - unit * 0.29f, toeRadius, paint)
+        canvas.drawCircle(cx + unit * 0.21f, cy - unit * 0.20f, toeRadius, paint)
+    }
 }
