@@ -11,6 +11,30 @@ import android.widget.*
 
 class MainActivity : Activity() {
     private var intervalSeconds = 30
+    private var startAfterPermission = false
+
+    override fun onResume() {
+        super.onResume()
+        if (startAfterPermission) {
+            startAfterPermission = false
+            if (Settings.canDrawOverlays(this)) {
+                startOverlayService()
+            }
+        }
+    }
+
+    private fun startOverlayService() {
+        val interval = getSharedPreferences("settings", MODE_PRIVATE)
+            .getInt("interval", intervalSeconds).coerceIn(10, 300)
+        val serviceIntent = Intent(this, JekoOverlayService::class.java)
+            .putExtra("interval", interval)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
+        Toast.makeText(this, "სიურპრიზი ჩაირთო!", Toast.LENGTH_SHORT).show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,23 +114,17 @@ class MainActivity : Activity() {
                 return@setOnClickListener
             }
             if (!Settings.canDrawOverlays(this)) {
+                startAfterPermission = true
                 startActivity(
                     Intent(
                         Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:$packageName")
                     )
                 )
-                Toast.makeText(this, "ჩართე სხვა აპებზე გამოჩენის უფლება და დაბრუნდი აპში.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "ჩართე სხვა აპებზე გამოჩენის უფლება.", Toast.LENGTH_LONG).show()
             } else {
                 saved.edit().putInt("interval", intervalSeconds).apply()
-                val serviceIntent = Intent(this, JekoOverlayService::class.java)
-                    .putExtra("interval", intervalSeconds)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    startForegroundService(serviceIntent)
-                } else {
-                    startService(serviceIntent)
-                }
-                Toast.makeText(this, "სიურპრიზი ჩაირთო!", Toast.LENGTH_SHORT).show()
+                startOverlayService()
             }
         }
 
