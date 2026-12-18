@@ -6,7 +6,7 @@ Native Android source project for the surprise overlay concept.
 - The app's main screen does not reveal the character.
 - **Start** requests Android's "Display over other apps" permission and starts an animated foreground service.
 - The supplied character WEBP is displayed as a floating overlay above ordinary apps.
-- The character walks across the display, pauses briefly near the far edge, makes a small friendly body-sway gesture, then exits fully.
+- The character walks across the display with very small, discreet fading paw-like footprints, pauses briefly near the far edge, makes a small friendly body-sway gesture, then exits fully.
 - After the selected interval, the character peeks from that edge, then hides.
 - After another interval, it peeks from the opposite edge, then hides.
 - After another interval, it walks back across the display and repeats.
