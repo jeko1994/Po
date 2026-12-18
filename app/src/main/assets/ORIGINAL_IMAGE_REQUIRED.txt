@@ -1,0 +1,7 @@
+Place the original transparent character image here with this exact filename:
+jeko_original.webp
+
+Expected path:
+app/src/main/assets/jeko_original.webp
+
+The image is intentionally not converted into text. Add the original supplied WEBP file unchanged.
