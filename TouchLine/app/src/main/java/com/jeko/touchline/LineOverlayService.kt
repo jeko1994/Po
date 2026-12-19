@@ -49,6 +49,13 @@ class LineOverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createNotification()
         startForeground(77, buildNotification())
+        when (intent?.action) {
+            TouchCaptureService.ACTION_DRAW -> drawLine(
+                intent.getFloatExtra("ax", 0f), intent.getFloatExtra("ay", 0f),
+                intent.getFloatExtra("bx", 0f), intent.getFloatExtra("by", 0f)
+            )
+            TouchCaptureService.ACTION_CLEAR -> clearLine()
+        }
         return START_STICKY
     }
 
