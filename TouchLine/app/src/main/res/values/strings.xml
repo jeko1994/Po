@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Touch Line</string>
+    <string name="accessibility_description">Detects touch positions to control the Touch Line overlay. It does not collect or transmit screen content.</string>
+</resources>
