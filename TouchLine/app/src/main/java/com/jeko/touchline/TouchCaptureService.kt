@@ -50,11 +50,11 @@ class TouchCaptureService : AccessibilityService() {
                 }
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                if (anchor == null && event.pointerCount >= 1) anchor = PointF(event.getX(0), event.getY(0))
+                if (anchor == null && event.pointerCount >= 1) anchor = PointF(event.getRawX(0), event.getRawY(0))
                 if (event.pointerCount >= 2) {
                     val index = event.actionIndex
                     activePointerId = event.getPointerId(index)
-                    end = PointF(event.getX(index), event.getY(index))
+                    end = PointF(event.getRawX(index), event.getRawY(index))
                     lineVisible = true
                     updateLine()
                 }
@@ -63,7 +63,7 @@ class TouchCaptureService : AccessibilityService() {
                 if (activePointerId != -1 && lineVisible) {
                     val index = event.findPointerIndex(activePointerId)
                     if (index >= 0) {
-                        end = PointF(event.getX(index), event.getY(index))
+                        end = PointF(event.getRawX(index), event.getRawY(index))
                         updateLine()
                     }
                 }
